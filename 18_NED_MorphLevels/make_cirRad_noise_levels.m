@@ -108,7 +108,12 @@ end
 
 %% ---------------- Noise levels ----------------
 %p = linspace(0, 1, nPer);            % noise fraction: 0 = pure stimulus, 1 = full noise
-p = [0, 0.25, 0.40, 0.55, 1];
+%p = [0, 0.25, 0.40, 0.55, 1];
+% Nonlinear spacing along the circular-to-radial continuum
+levels = [-1, -0.92, -0.70, -0.40, 0, 0.40, 0.70, 0.92, 1];
+
+% Convert signed positions to noise fractions for one side
+p = 1 - abs(levels(1:ceil(n_levels/2)));
 rows = {};
 figure('Name', 'cir / rad noise levels');
 for s = 1:2

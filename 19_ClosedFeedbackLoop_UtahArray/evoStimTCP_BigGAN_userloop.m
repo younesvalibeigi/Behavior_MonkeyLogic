@@ -73,10 +73,10 @@ NatIMGS_PER_BLOCK = 10;   % natural control images per block
 IMGS_PER_COND     = 10;   % images per trial (one condition)
 N_COND            = (IMGS_PER_BLOCK + NatIMGS_PER_BLOCK)/IMGS_PER_COND;  % 4 + 1 = 5
 N_TOT             = IMGS_PER_BLOCK + NatIMGS_PER_BLOCK;                 % 50
-MAX_BLOCKS        = 10;
+MAX_BLOCKS        = 70;
 
 % ---- FR server ----
-fr_server_ip   = '10.68.15.194';
+fr_server_ip   = '10.68.15.173';
 fr_server_port = 6010;
 FR_PULL_DELAY  = 0.3;     % s. The server only finalizes a TTL once its window
                           % (winEnd 0.205 s + 0.010 s margin) has streamed in.
@@ -84,7 +84,7 @@ FR_PULL_DELAY  = 0.3;     % s. The server only finalizes a TTL once its window
                           % userloop runs, so wait before asking for the FRs.
 
 % ===== Select channels for closed-loop feedback =====
-fr_chan_exc = {'A22'};
+fr_chan_exc = {'A15'};
 fr_chan_inh = {};
 
 % Combine selected channels

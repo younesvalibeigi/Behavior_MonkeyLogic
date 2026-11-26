@@ -30,7 +30,7 @@ IMGS_PER_BLOCK = 40;                 % 4 conditions × 10 images
 NatIMGS_PER_BLOCK = 10;
 IMGS_PER_COND  = 10;
 N_COND         = IMGS_PER_BLOCK/IMGS_PER_COND + NatIMGS_PER_BLOCK/IMGS_PER_COND;  % 4 + 1 = 5 % 8 + 2 = 10
-MAX_BLOCKS     = 70;
+MAX_BLOCKS     = 60;
 
 
 % Variables written to session_all.mat (after every block and at the end)
@@ -41,11 +41,11 @@ TrialRecord.User.N_COND = N_COND;
 TrialRecord.User.IMGS_PER_COND = IMGS_PER_COND;
 
 % ===== FR SERVER (client) =====
-fr_server_ip   = '10.68.15.194';
+fr_server_ip   = '10.68.15.173';
 fr_server_port = 6010;              % matches your server
 
 % ===== Select channels for closed-loop feedback =====
-fr_chan_exc = {'A22'};
+fr_chan_exc = {'A0'};
 fr_chan_inh = {};
 
 % Combine selected channels

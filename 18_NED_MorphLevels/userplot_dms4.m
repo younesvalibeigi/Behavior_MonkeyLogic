@@ -9,7 +9,7 @@ function cond_no = userplot_dms4(TrialRecord, MLConfig)
     num_morph = 5;   % 9 levels: LEI_0..LEI_4 / MEI_0..MEI_4
 
     % Load actual morph or noise levels
-    levelFile = 'C:\Users\yvalib\AppData\Roaming\MathWorks\MATLAB Add-Ons\NIMHMonkeyLogic20x2E4@2.4.2\task\Behavior_MonkeyLogic\18_NED_MorphLevels\261109_b_1450_morphs_2_n9\morph_levels.mat'; % or noise_levels.mat
+    levelFile = 'C:\Users\yvalib\AppData\Roaming\MathWorks\MATLAB Add-Ons\NIMHMonkeyLogic20x2E4@2.4.2\task\Behavior_MonkeyLogic\18_NED_MorphLevels\261123_a_1604_morphs_img2_n9\morph_levels.mat'; % or noise_levels.mat
     S = load(levelFile);
 
     if isfield(S, 't')
@@ -90,7 +90,12 @@ function cond_no = userplot_dms4(TrialRecord, MLConfig)
     set(gca, 'TickLabelInterpreter', 'none');
     xlabel(xLabelText);
     ylabel('P(report MEI)');
-    title_str = ['Total Performance %' num2str(round(performance_total*100))];
-    title(title_str);
+    % Total valid trials across all conditions (error 0 or 5)
+    n_total = sum(ismember(errors, [0 5]));
+
+    % Display performance and total valid trials
+    title_str = sprintf('Performance: %.1f%% | N = %d', ...
+        100 * performance_total, n_total);
+    title(title_str, 'FontSize', 11);
     grid on;
 end
