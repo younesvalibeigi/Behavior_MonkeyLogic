@@ -76,7 +76,7 @@ N_TOT             = IMGS_PER_BLOCK + NatIMGS_PER_BLOCK;                 % 50
 MAX_BLOCKS        = 70;
 
 % ---- FR server ----
-fr_server_ip   = '10.68.15.173';
+fr_server_ip   = '10.68.15.181';
 fr_server_port = 6010;
 FR_PULL_DELAY  = 0.3;     % s. The server only finalizes a TTL once its window
                           % (winEnd 0.205 s + 0.010 s margin) has streamed in.
@@ -84,7 +84,7 @@ FR_PULL_DELAY  = 0.3;     % s. The server only finalizes a TTL once its window
                           % userloop runs, so wait before asking for the FRs.
 
 % ===== Select channels for closed-loop feedback =====
-fr_chan_exc = {'A15'};
+fr_chan_exc = {'A23'};
 fr_chan_inh = {};
 
 % Combine selected channels
@@ -141,6 +141,7 @@ persistent G optim                         % BigGAN generator, CMA-ES optimizer
 persistent codes_block                     % [40 x 256] codes shown in the CURRENT block
 persistent block_image_names               % [50 x 1]  relative paths, CURRENT block
 persistent block_cond_names                % [5 x 10]  names grouped by condition
+persistent block_show_idx                  % [5 x 10]  image shown in trial c, position k
 persistent nat_names_block_in              % [10 x 1]  natural image source files
 persistent cond_order cond_ptr current_block_idx
 persistent OUT_DIR OUT_DIR_REL
@@ -204,6 +205,9 @@ if isempty(init_done)
     [block_image_names, block_cond_names, t_render] = build_block_images_biggan( ...
         G, toBigGAN(codes_block), OUT_DIR, OUT_DIR_REL, N_COND, IMGS_PER_COND, 1, ...
         nat_names_block_in, USE_GPU, GEN_BATCH);
+    % random display plan: 50 images mixed over the 5 trials and positions
+    block_show_idx   = reshape(randperm(N_COND*IMGS_PER_COND), IMGS_PER_COND, N_COND).';
+    block_cond_names = block_image_names(block_show_idx);   % 5 x 10, what each trial shows
     fprintf('[BigGAN] Block 1 ready: rendering + saving took %.2f s (about the pause between blocks).\n', t_render);
 
     % ---- 6) logs ----
@@ -316,12 +320,21 @@ if cond_ptr > N_COND
     catch ME
         % Save the raw data before stopping, so nothing is lost
         FR_raw = FR; trial_log = block_trial_log; %#ok<NASGU>
-        codes = codes_block; image_names = block_image_names; %#ok<NASGU>
+        codes = codes_block; image_names = block_image_names; show_idx = block_show_idx; %#ok<NASGU>
         save(fullfile(OUT_DIR, sprintf('blk%03d_FAILED.mat', blk)), ...
-             'FR_raw', 'trial_log', 'codes', 'image_names');
+            'FR_raw', 'trial_log', 'codes', 'image_names', 'show_idx');
         fprintf(2, '[Block %d] Scoring failed; raw data saved to blk%03d_FAILED.mat\n', blk, blk);
         rethrow(ME);
     end
+
+    % ---- 2b) slot order -> image order ----
+    % compute_block_scores returns slot (c-1)*10+k = trial c, position k,
+    % which showed image block_show_idx(c,k).
+    slot_img = reshape(block_show_idx.', 1, []);
+    sc.FR_img(:, slot_img) = sc.FR_img;
+    sc.scores(slot_img)     = sc.scores;
+    sc.scores_exc(slot_img) = sc.scores_exc;
+    sc.scores_inh(slot_img) = sc.scores_inh;
 
     % ---- 3) save everything about this block ----
     blockData = struct();
@@ -338,6 +351,7 @@ if cond_ptr > N_COND
     blockData.cond_idx_per_ttl = sc.cond_idx_per_ttl;
     blockData.keep_mask        = sc.keep_mask;
     blockData.trial_log        = block_trial_log;
+    blockData.show_idx         = block_show_idx;        % 5 x 10, image shown in trial c, position k
     blockData.fr_chan_exc      = fr_chan_exc;
     blockData.fr_chan_inh      = fr_chan_inh;
     blockData.sigma            = sigma_hist(blk);       % sigma used to sample this block
@@ -382,6 +396,8 @@ if cond_ptr > N_COND
     [block_image_names, block_cond_names, t_render] = build_block_images_biggan( ...
         G, toBigGAN(codes_block), OUT_DIR, OUT_DIR_REL, N_COND, IMGS_PER_COND, next_blk, ...
         nat_names_block_in, USE_GPU, GEN_BATCH);
+    block_show_idx   = reshape(randperm(N_COND*IMGS_PER_COND), IMGS_PER_COND, N_COND).';
+    block_cond_names = block_image_names(block_show_idx);
     img_traj{next_blk} = block_repr_image_biggan(G, toBigGAN(codes_block), block_image_names(1:IMGS_PER_BLOCK), USE_GPU);
     fprintf('[Block %d] ready in %.2f s (sigma = %.4f)\n', next_blk, t_render, optim.sigma);
 

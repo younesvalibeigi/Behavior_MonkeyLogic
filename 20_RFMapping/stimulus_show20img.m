@@ -42,6 +42,22 @@ bhv_variable('prob_stimulus', TrialRecord.User.prob_stimulus, ...
     'reward_duration', reward_duration, 'reward_interval', reward_interval, ...
     'probabilities_drops', probabilities_drops);
 
+% --- RF-mapping userloop (stimulus_show20img_userloop.m): save the image ids ---
+% TrialRecord.User.rf_bhv_vars = {'image_ids', ids, 'rf_grid_N', ...} is set by
+% the userloop. When the task runs from the old conditions txt there is no such
+% field and nothing extra is saved (old behavior).
+if isfield(TrialRecord.User, 'rf_bhv_vars')
+    bhv_variable(TrialRecord.User.rf_bhv_vars{:});
+    try  % the image size in the userloop was computed with its pxperdeg
+        if abs(Screen.PixelsPerDegree - TrialRecord.User.rf_pxperdeg) > 0.01*Screen.PixelsPerDegree
+            warning('stimulus_show20img:pxperdeg', ...
+                'Userloop pxperdeg (%.3f) differs from this setup (%.3f): the images are not the size you set.', ...
+                TrialRecord.User.rf_pxperdeg, Screen.PixelsPerDegree);
+        end
+    catch
+    end
+end
+
 % scene 1: fixation
 fix = SingleTarget(eye_);
 fix.Target = fixation_point; 
@@ -521,9 +537,18 @@ else
     set_iti(500)
 end
 
-errors = TrialRecord.TrialErrors;
-errors_0 = errors(errors == 0);
-if length(errors_0)>100
-    escape_screen();
+if isfield(TrialRecord.User, 'rf_is_last_trial')
+    % userloop mode: stop after the last planned trial was completed correctly
+    % (failed trials are repeated by the userloop)
+    if error_type == 0 && TrialRecord.User.rf_is_last_trial
+        escape_screen();
+    end
+else
+    % old conditions-txt mode (unchanged)
+    errors = TrialRecord.TrialErrors;
+    errors_0 = errors(errors == 0);
+    if length(errors_0)>100
+        escape_screen();
+    end
 end
 

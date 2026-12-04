@@ -12,7 +12,7 @@
 clear; clc;
 
 %% ---------------- Settings ----------------
-imgIdx    = 82;      % N = index of the image pair to morph
+imgIdx    = 99;      % N = index of the image pair to morph
 n_levels  = 9;      % number of morph levels (incl. both endpoints)
 useSlerp  = true;   % true = Slerp (XDream slerp on the full code vector), false = linear blend
 srcFolder = 'C:\Users\yvalib\AppData\Roaming\MathWorks\MATLAB Add-Ons\NIMHMonkeyLogic20x2E4@2.4.2\task\Behavior_MonkeyLogic\18_NED_MorphLevels\synthetic_img_robustR50_layer3_0_central_2026-11-23_14-20-59';

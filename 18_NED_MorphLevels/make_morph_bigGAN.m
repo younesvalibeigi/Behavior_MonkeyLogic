@@ -8,7 +8,7 @@
 % the next free letter (a, b, c, ...) among today's folders.
 clear; clc;
 %% ---------------- Settings ----------------
-N          = 40;    % neuron / image number -> 32_codes.mat
+N          = 42;    % neuron / image number -> 32_codes.mat
 n_levels   = 9;     % number of morph levels (incl. both endpoints)
 %codeFolder = 'C:\Users\yvalib\AppData\Roaming\MathWorks\MATLAB Add-Ons\Apps\NIMHMonkeyLogic22\task\Behavior_MonkeyLogic\18_NED_MorphLevels\synthetic_img_biggan_alexnet_conv3_2026-10-15_16-45-57';
 codeFolder = 'C:\Users\yvalib\AppData\Roaming\MathWorks\MATLAB Add-Ons\NIMHMonkeyLogic20x2E4@2.4.2\task\Behavior_MonkeyLogic\18_NED_MorphLevels\synthetic_img_biggan_robustR50_layer3_0_2026-11-08_15-26-00';

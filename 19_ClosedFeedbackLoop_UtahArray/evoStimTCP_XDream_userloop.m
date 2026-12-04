@@ -41,11 +41,11 @@ TrialRecord.User.N_COND = N_COND;
 TrialRecord.User.IMGS_PER_COND = IMGS_PER_COND;
 
 % ===== FR SERVER (client) =====
-fr_server_ip   = '10.68.15.173';
+fr_server_ip   = '10.68.15.181';
 fr_server_port = 6010;              % matches your server
 
 % ===== Select channels for closed-loop feedback =====
-fr_chan_exc = {'A0'};
+fr_chan_exc = {'A23'};
 fr_chan_inh = {};
 
 % Combine selected channels
@@ -101,6 +101,7 @@ persistent G net optim
 persistent codes_block                      % [40 x 4096] codes that produced CURRENT block
 persistent block_image_names                % [40 x 1] relative paths for CURRENT block
 persistent block_cond_names                 % [4 x 10]  names grouped by condition
+persistent block_show_idx                   % [5 x 10] image shown in trial c, position k
 persistent cond_order cond_ptr              % randomized order and pointer within block
 persistent current_block_idx                % 1..MAX_BLOCKS
 persistent use_names_firstblock             % true if block 1 used S.NAMES
@@ -146,6 +147,10 @@ if isempty(init_done)
             nat_names_block_in = S_nat.NAMES(idx_nat_names);
 
             [block_image_names, block_cond_names] = build_block_from_names([names_block_in; nat_names_block_in], OUT_DIR, OUT_DIR_REL, N_COND, IMGS_PER_COND, 1);
+            % random display plan: 50 images mixed over the 5 trials and positions
+            block_show_idx   = reshape(randperm(N_COND*IMGS_PER_COND), IMGS_PER_COND, N_COND).';
+            block_cond_names = block_image_names(block_show_idx);   % 5 x 10, what each trial shows
+
             use_names_firstblock = true;
             % === tie codes_block to the EXACT rows that fed names_block_in ===
             codes_mat = [];
@@ -338,6 +343,20 @@ if cond_ptr > N_COND
         error('Expected %d TTLs from successful trials, but got %d. Proceeding with available TTLs.', (IMGS_PER_BLOCK+NatIMGS_PER_BLOCK), n_ok);
     end
 
+    % --- kept TTLs -> images ---
+    % Each condition c has exactly one successful trial; its 10 kept TTLs are in
+    % display order, and position k showed image block_show_idx(c,k).
+    FR_img = nan(size(FR_ok, 1), IMGS_PER_BLOCK + NatIMGS_PER_BLOCK);
+    for c = 1:N_COND
+        idx = find(cond_ok == c);
+        if numel(idx) ~= IMGS_PER_COND
+            error('Condition %d has %d TTLs from successful trials (expected %d).', ...
+                c, numel(idx), IMGS_PER_COND);
+        end
+        FR_img(:, block_show_idx(c, :)) = FR_ok(:, idx);
+    end
+    FR_ok = FR_img;   % column j = image j: 1-40 = codes rows 1-40, 41-50 = natural images
+
     % --- 3) Build 40-length score vector from the kept TTLs ---
     % We assume each successful trial for a condition yields exactly 10 TTLs,
     % in the order the 10 images were shown for that condition.
@@ -443,6 +462,7 @@ if cond_ptr > N_COND
     blockData.cond_idx_per_ttl = cond_idx_per_ttl;
     blockData.keep_mask        = keep_mask;
     blockData.trial_log        = block_trial_log;
+    blockData.show_idx         = block_show_idx;        % 5 x 10, image shown in trial c, position k
     blockData.fr_chan_exc      = fr_chan_exc;
     blockData.fr_chan_inh      = fr_chan_inh;
     blockData.sigma            = sigma_hist(current_block_idx);
@@ -514,7 +534,8 @@ if cond_ptr > N_COND
 
     % --- 7) Render NEXT block images (or reuse if no generator) ---
     [block_image_names, block_cond_names] = build_block_images(G, codes_block, OUT_DIR, OUT_DIR_REL, N_COND, IMGS_PER_COND, next_block_idx, nat_names_block_in);
-    
+    block_show_idx   = reshape(randperm(N_COND*IMGS_PER_COND), IMGS_PER_COND, N_COND).';
+    block_cond_names = block_image_names(block_show_idx);
 
     % --- 8) Representative for NEXT block ---
     img_traj{next_block_idx} = block_repr_image(G, codes_block, block_image_names(1:IMGS_PER_BLOCK));
